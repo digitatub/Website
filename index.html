@@ -174,11 +174,11 @@ body::after{content:"";position:fixed;inset:0;z-index:999;pointer-events:none;mi
 .ledger{animation:rise .5s .18s both}
 .lhead{display:flex;justify-content:space-between;align-items:baseline;margin-top:26px;
   padding-bottom:10px;border-bottom:2px solid var(--ink)}
-.colhead{display:grid;grid-template-columns:minmax(0,1fr) 92px 112px;padding:10px 0 6px;
+.colhead{display:grid;grid-template-columns:minmax(0,1fr) 116px 150px;padding:10px 0 6px;
   border-bottom:1px solid var(--hair);font:600 9.5px var(--sans);letter-spacing:.18em;color:var(--soft);text-transform:uppercase}
 .colhead span:nth-child(2),.colhead span:nth-child(3){text-align:right}
 #ledgerRows{list-style:none;margin:0;padding:0}
-.lrow{display:grid;grid-template-columns:minmax(0,1fr) 92px 112px;padding:15px 0 13px;
+.lrow{display:grid;grid-template-columns:minmax(0,1fr) 116px 150px;padding:15px 0 13px;
   border-bottom:1px solid var(--hair);cursor:pointer;transition:background .15s}
 .lrow:hover{background:rgba(32,28,21,.03)}
 .lname{font:500 15.5px var(--sans);align-self:center;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -191,7 +191,7 @@ body::after{content:"";position:fixed;inset:0;z-index:999;pointer-events:none;mi
 .ltrack i{display:block;height:100%;background:var(--ink);transition:width .45s cubic-bezier(.2,.8,.25,1)}
 .lrow.over .ltrack i{background:var(--red)}
 .lrow.paid .ltrack i{background:var(--green)}
-/* bills bracket group */
+/* bracket groups (bills / savings) */
 .bgroup{position:relative;padding:12px 0 4px 26px;margin:4px 0 10px}
 .brace{position:absolute;left:3px;top:6px;height:calc(100% - 12px);width:13px;overflow:visible}
 .brace path{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round}
@@ -205,13 +205,14 @@ body::after{content:"";position:fixed;inset:0;z-index:999;pointer-events:none;mi
 .bg-foot.ok{color:var(--green)}
 .seclab{display:flex;justify-content:space-between;padding:14px 0 4px;
   font:600 9.5px var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--soft)}
-.ltotal{display:grid;grid-template-columns:minmax(0,1fr) 92px 112px;padding:16px 0 4px;
+/* the week-so-far total row — given room to breathe */
+.ltotal{display:grid;grid-template-columns:minmax(0,1fr) 116px 150px;padding:22px 0 12px;
   position:relative;border-top:2px solid var(--ink);margin-top:-1px}
 .ltotal::before{content:"";position:absolute;left:0;right:0;top:-7px;height:1px;background:var(--ink)}
 .tlab{font:600 10px var(--sans);letter-spacing:.18em;color:var(--soft);text-transform:uppercase;align-self:center}
-.tspent,.tleft{font:600 20px var(--serif);text-align:right;font-variant-numeric:tabular-nums}
+.tspent,.tleft{font:600 21px var(--serif);text-align:right;font-variant-numeric:tabular-nums;padding-bottom:2px}
 .tleft{font-weight:700}
-.tsub{font:400 9.5px var(--mono);color:var(--soft);margin-top:3px;letter-spacing:0;text-transform:none}
+.tsub{font:400 9.5px var(--mono);color:var(--soft);margin-top:6px;letter-spacing:0;text-transform:none;line-height:1.5}
 .hist{margin-top:34px}
 .hist .label{margin-bottom:8px}
 .hrow{display:flex;gap:16px;font:400 11.5px var(--mono);padding:10px 0;border-bottom:1px solid var(--hair);color:var(--ink2)}
@@ -362,10 +363,11 @@ footer{margin-top:66px;padding:18px 0 36px;border-top:1px solid var(--hair)}
   .logrow1{gap:14px}
 }
 @media(max-width:560px){
-  .colhead,.lrow,.ltotal{grid-template-columns:minmax(0,1fr) 70px 86px}
-  .bg-rows .lrow{grid-template-columns:minmax(0,1fr) 70px 86px}
+  .colhead,.lrow,.ltotal{grid-template-columns:minmax(0,1fr) 86px 106px}
+  .bg-rows .lrow{grid-template-columns:minmax(0,1fr) 86px 106px}
   .lalloc{display:none}
   .lleft{font-size:18px}
+  .tspent,.tleft{font-size:18px}
   .stat{min-width:76px;padding-left:10px}
   .stat .v{font-size:20px}
   .bgroup{padding-left:18px}
@@ -526,7 +528,7 @@ const MONTH3=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV',
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=c=>Number.isFinite(c)?((c<0?'−':'')+'$'+(Math.abs(c)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})):'$—';
 const fmtN=c=>c%100===0?((c<0?'−$'+(-c/100):'$'+(c/100))):fmt(c);
-const inDollars=c=>Number.isFinite(c)&&c%100?(c/100).toFixed(2):String(Number.isFinite(c)?c/100:0);
+const inDollars=c=>c%100?(c/100).toFixed(2):String(Number.isFinite(c)?c/100:0);
 const parseMoney=v=>{const m=String(v).replace(/[,$\s]/g,'');if(!/^\d*\.?\d*$/.test(m)||m==='')return null;
   const f=parseFloat(m);return isNaN(f)?null:Math.round(f*100);};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -569,16 +571,12 @@ async function verifyPass(pass){
   return check===S.acct.check;
 }
 function packState(){
-  return{v:1,n:S.name,p:S.paydayDow,w:S.weeklyTotal,cr:S.created,bm:1,
-    c:S.cats.map(c=>({i:c.id,n:c.name,a:c.amt,b:c.bill?1:0})),
+  return{v:1,n:S.name,p:S.paydayDow,w:S.weeklyTotal,cr:S.created,bm:2,
+    c:S.cats.map(c=>({i:c.id,n:c.name,a:c.amt,b:c.bill?1:0,sv:c.sav?1:0})),
     s:S.spends.map(s=>({i:s.id,t:Math.round(s.ts),c:s.cat,a:s.amt,n:s.note||undefined,cn:s.cn||undefined})),
     a:S.acct?{u:S.acct.user,s:S.acct.since,salt:S.acct.salt,check:S.acct.check}:undefined};
 }
-/* THE FIX — one canonical normalizer.
-   Accepts the app's own key names (id/name/amt/bill/ts/cat/note…) AND the compact
-   account-file key names (i/n/a/b/t/c…), clamps everything to sane numbers, and
-   returns a clean state. Used at every load AND every import, so a state saved by
-   the buggy importer (amounts filed under `a`) is re-labeled to `amt` automatically. */
+/* canonical normalizer — reads app keys AND compact account-file keys */
 function healState(o){
   if(!o||typeof o!=='object')o={};
   const num=(x,d)=>{const n=Math.round(Number(x));return Number.isFinite(n)?n:d;};
@@ -591,9 +589,10 @@ function healState(o){
     .map(c=>({id:str(pick(c.id,c.i),'',20)||uid(),
       name:str(pick(c.name,c.n),'Misc'),
       amt:Math.max(0,Math.min(9999999,num(pick(c.amt,c.a),0))),
-      bill:(pick(c.bill,c.b))?1:0}))
+      bill:(pick(c.bill,c.b))?1:0,
+      sav:(pick(c.sav,c.sv))?1:0}))
     .filter(c=>c.amt>0);
-  if(!cats.length)cats=[{id:uid(),name:'Everything',amt:weeklyTotal,bill:0}];
+  if(!cats.length)cats=[{id:uid(),name:'Everything',amt:weeklyTotal,bill:0,sav:0}];
   const seen=new Set();cats=cats.filter(c=>!seen.has(c.id)&&seen.add(c.id));
   const spends=(Array.isArray(o.spends)?o.spends:(Array.isArray(o.s)?o.s:[])).slice(0,5000)
     .map(s=>(s&&typeof s==='object')?s:{})
@@ -646,7 +645,7 @@ function applyImported(raw,mode){
     S={v:1,name:newer.name,paydayDow:newer.paydayDow,weeklyTotal:newer.weeklyTotal,
       cats:newer.cats.concat(older.cats.filter(c=>!seen.has(c.id))),
       spends:S.spends.concat(st.spends.filter(s=>!ids.has(s.id))),
-      acct:S.acct||st.acct,bm:1,created:Math.min(S.created||Date.now(),st.created||Date.now())};
+      acct:S.acct||st.acct,bm:2,created:Math.min(S.created||Date.now(),st.created||Date.now())};
   }else{S=st;}
   save();view.off=0;closeAcct();
   $('#onboard').hidden=true;$('#main').hidden=false;
@@ -684,17 +683,26 @@ let logOpen=false,logSel=null,stash=null,heroShown=0,setEd=null,obEd=null,draft=
 const ob={step:1,name:'',paydayDow:null,pay:null,freq:'w',weekly:0,cats:[]};
 const USER_RE=/^[a-z0-9][a-z0-9._-]{2,19}$/;
 const BILL_NAMES=['car','car payment','insurance','car insurance','phone','phone bill','phone plan','rent','mortgage','utilities','utility','electric','electricity','power bill','water','internet','wifi','cable','tv bill','netflix','spotify','subscriptions','subscription','loan','student loan'];
+const SAV_NAMES=['savings','saving','save','emergency fund','emergency','rainy day','rainy day fund'];
 function migrate(st,quiet){
-  if(st.bm!==1){
+  if(st.bm<1){
     const flipped=[];
     for(const c of st.cats){
-      if(!c.bill&&BILL_NAMES.includes(String(c.name||'').trim().toLowerCase())){c.bill=1;flipped.push(c.name.trim());}
+      if(!c.bill&&!c.sav&&BILL_NAMES.includes(String(c.name||'').trim().toLowerCase())){c.bill=1;flipped.push(c.name.trim());}
     }
-    st.bm=1;
     if(flipped.length&&!quiet)
       setTimeout(()=>toast(`Marked ${flipped.map(esc).join(', ')} as bills — swap any of them back in The Books if that's wrong.`),700);
   }
-  for(const c of st.cats)c.bill=c.bill?1:0;
+  if(st.bm<2){
+    const flipped=[];
+    for(const c of st.cats){
+      if(SAV_NAMES.includes(String(c.name||'').trim().toLowerCase())){c.bill=0;c.sav=1;flipped.push(c.name.trim());}
+    }
+    if(flipped.length&&!quiet)
+      setTimeout(()=>toast(`Moved ${flipped.map(esc).join(', ')} into its own savings group — flip it back in The Books if that's wrong.`),700);
+  }
+  st.bm=2;
+  for(const c of st.cats){if(c.bill&&c.sav)c.sav=0;c.bill=c.bill?1:0;c.sav=c.sav?1:0;}
   if(st.acct&&st.acct.user===undefined)st.acct.user=String(st.name||'you').trim().toLowerCase().replace(/[^a-z0-9._-]/g,'').slice(0,20)||'you';
   return st;
 }
@@ -708,21 +716,25 @@ const viewSpends=()=>{const key=iso(viewStart());return S.spends.filter(s=>iso(s
 function aggregates(){
   const sp=viewSpends();const byCat={};let spent=0;
   for(const s of sp){byCat[s.cat]=(byCat[s.cat]||0)+s.amt;spent+=s.amt;}
-  let billsPlanned=0,billSpent=0,billsCommitted=0;
-  for(const c of S.cats)if(c.bill){
-    const s=byCat[c.id]||0;billsPlanned+=c.amt;billSpent+=s;billsCommitted+=Math.max(c.amt,s);
+  let billsPlanned=0,billSpent=0,billsCommitted=0,savPlanned=0,savSpent=0,savCommitted=0;
+  for(const c of S.cats){
+    const s=byCat[c.id]||0;
+    if(c.bill){billsPlanned+=c.amt;billSpent+=s;billsCommitted+=Math.max(c.amt,s);}
+    else if(c.sav){savPlanned+=c.amt;savSpent+=s;savCommitted+=Math.max(c.amt,s);}
   }
-  const discSpent=spent-billSpent;
-  const discBudget=S.weeklyTotal-billsCommitted;
-  return{sp,byCat,spent,billSpent,discSpent,billsPlanned,billsCommitted,discBudget,safe:discBudget-discSpent};
+  const discSpent=spent-billSpent-savSpent;
+  const discBudget=S.weeklyTotal-billsCommitted-savCommitted;
+  return{sp,byCat,spent,billSpent,savSpent,billsPlanned,savPlanned,billsCommitted,savCommitted,
+    discSpent,discBudget,safe:discBudget-discSpent};
 }
 function otherSpent(byCat){let o=byCat['other']||0;const ids=new Set(S.cats.map(c=>c.id));
   for(const k in byCat){if(k!=='other'&&!ids.has(k))o+=byCat[k];}return o;}
 function catNameOf(s){if(s.cat==='other')return'Cushion';const c=S.cats.find(x=>x.id===s.cat);return c?c.name:(s.cn||'Other');}
 const daysSince=()=>Math.round((midnight(new Date())-curStart())/864e5);
-function todayAg(){const t=iso(new Date());let tot=0,bill=0;
-  for(const s of S.spends){if(iso(new Date(s.ts))===t){tot+=s.amt;const c=S.cats.find(x=>x.id===s.cat);if(c&&c.bill)bill+=s.amt;}}
-  return{tot,bill,disc:tot-bill};}
+function todayAg(){const t=iso(new Date());let tot=0,bill=0,sav=0;
+  for(const s of S.spends){if(iso(new Date(s.ts))===t){tot+=s.amt;
+    const c=S.cats.find(x=>x.id===s.cat);if(c&&c.bill)bill+=s.amt;else if(c&&c.sav)sav+=s.amt;}}
+  return{tot,bill,sav,disc:tot-bill-sav};}
 
 /* ================= renders ================= */
 function renderMain(){if(!S)return;
@@ -762,16 +774,25 @@ function renderHero(){
   if(view.off===0)g+=ts>0?` ${fmt(ts)} out the door today.`:' Clean slate today.';
   $('#greet').innerHTML=g;
   const lab=$('#heroLabel');
-  lab.textContent=view.off===0?(safe>=0?'Safe to spend — after bills':'Over budget'):'How the week ended';
+  lab.textContent=view.off===0?(safe>=0?'Safe to spend — after bills & savings':'Over budget'):'How the week ended';
   lab.classList.toggle('badlab',safe<0);
   setHeroNum(safe);
   const bl=$('#billsLine');
-  if(view.off===0&&ag.billsPlanned>0){
-    const billCats=S.cats.filter(c=>c.bill);
-    const due=billCats.reduce((a,c)=>a+Math.max(0,c.amt-(ag.byCat[c.id]||0)),0);
-    bl.hidden=false;
-    bl.innerHTML=`<b>Bills &amp; utilities</b> take <span class="bl-amt">${fmtN(ag.billsPlanned)}</span> a week — ${esc(billCats.map(c=>c.name.toLowerCase()).join(', '))}. `
-      +(due>0?`<span class="bl-due">${fmtN(due)} still to pay.</span>`:`<span class="bl-due ok">all paid — handled.</span>`);
+  if(view.off===0&&(ag.billsPlanned>0||ag.savPlanned>0)){
+    const parts=[];
+    if(ag.billsPlanned>0){
+      const billCats=S.cats.filter(c=>c.bill);
+      const due=billCats.reduce((a,c)=>a+Math.max(0,c.amt-(ag.byCat[c.id]||0)),0);
+      parts.push(`<b>Bills &amp; utilities</b> take <span class="bl-amt">${fmtN(ag.billsPlanned)}</span> a week — ${esc(billCats.map(c=>c.name.toLowerCase()).join(', '))}. `
+        +(due>0?`<span class="bl-due">${fmtN(due)} still to pay.</span>`:`<span class="bl-due ok">all paid — handled.</span>`));
+    }
+    if(ag.savPlanned>0){
+      const savCats=S.cats.filter(c=>c.sav);
+      const due=savCats.reduce((a,c)=>a+Math.max(0,c.amt-(ag.byCat[c.id]||0)),0);
+      parts.push(`<b>Savings</b> — <span class="bl-amt">${fmtN(ag.savPlanned)}</span> a week. `
+        +(due>0?`<span class="bl-due">${fmtN(due)} still to set aside.</span>`:`<span class="bl-due ok">paid off — handled.</span>`));
+    }
+    bl.hidden=false;bl.innerHTML=parts.join(' ');
   }else bl.hidden=true;
   const vs=viewStart(),en=addDays(vs,6),nextPay=addDays(vs,7);
   if(view.off===0){
@@ -779,10 +800,16 @@ function renderHero(){
     const share=Math.max(0,Math.round(ag.discBudget/7));
     $('#tdL').textContent='Today';
     $('#tdV').textContent=fmtN(ta.tot);
-    $('#tdS').textContent=ta.tot===0?'nothing logged yet'
-      :(ta.bill>0&&ta.disc===0?`${fmtN(ta.bill)} of it bills`
-      :(ta.bill>0?`incl. ${fmtN(ta.bill)} bills · ${ta.disc>share?fmtN(ta.disc-share)+' over':fmtN(share-ta.disc)+' under'}`
-      :(ta.tot>share?`${fmtN(ta.tot-share)} over a day’s share`:`${fmtN(share-ta.tot)} under a day’s share`)));
+    let tdSub;
+    if(ta.tot===0)tdSub='nothing logged yet';
+    else{
+      const pp=[];
+      if(ta.bill>0)pp.push(`incl. ${fmtN(ta.bill)} bills`);
+      if(ta.sav>0)pp.push(`${fmtN(ta.sav)} saved`);
+      if(ta.disc>0)pp.push(ta.disc>share?`${fmtN(ta.disc-share)} over a day’s share`:`${fmtN(share-ta.disc)} under a day’s share`);
+      tdSub=pp.join(' · ');
+    }
+    $('#tdS').textContent=tdSub;
     $('#pdL').textContent='Per day';
     $('#pdV').textContent=safe>0?fmtN(Math.ceil(safe/dl)):'—';
     $('#pdS').textContent=safe>0?`spreads over the next ${dl} day${dl>1?'s':''}`:'nothing left to spread';
@@ -792,7 +819,7 @@ function renderHero(){
       :`${DAY3[nextPay.getDay()]} ${MONTH3[nextPay.getMonth()]} ${nextPay.getDate()}`;
     $('#payS').textContent=ds===0?'today — fresh budget':(dl===1?'tomorrow':`in ${dl} days`);
     const p=$('#pace');
-    if(ag.billsPlanned>0&&ag.discBudget<=0){p.hidden=false;p.className='pace bad';p.textContent='Bills take the whole week — nothing left for spending.';}
+    if((ag.billsPlanned>0||ag.savPlanned>0)&&ag.discBudget<=0){p.hidden=false;p.className='pace bad';p.textContent='Bills & savings take the whole week — nothing left for spending.';}
     else if(ag.discSpent>0&&ds>=1){
       const proj=ag.discSpent/(ds+1)*7,diff=ag.discBudget-proj;p.hidden=false;
       if(diff>=500){p.className='pace ok';p.textContent=`Spending pace — about ${fmtN(diff)} spare by payday.`;}
@@ -827,10 +854,14 @@ function renderRuler(){
   const box=$('#rulerbox');const W=Math.max(300,box.clientWidth||300),H=96,m=4;
   const slot=(W-2*m)/7,base=60;
   const vs=viewStart();const{sp}=aggregates();
-  const daily=Array(7).fill(0),dBills=Array(7).fill(0);
-  const billIds=new Set(S.cats.filter(c=>c.bill).map(c=>c.id));
+  const daily=Array(7).fill(0),dFixed=Array(7).fill(0);
+  const isFixed={},isBill={};
+  S.cats.forEach(c=>{if(c.bill){isFixed[c.id]=1;isBill[c.id]=1;}else if(c.sav)isFixed[c.id]=1;});
+  let hasBillPd=false,hasSavPd=false;
   sp.forEach(s=>{const d=new Date(s.ts);const i=Math.round((midnight(d)-vs)/864e5);
-    if(i>=0&&i<7){if(billIds.has(s.cat))dBills[i]+=s.amt;else daily[i]+=s.amt;}});
+    if(i<0||i>6)return;
+    if(isFixed[s.cat]){dFixed[i]+=s.amt;if(isBill[s.cat])hasBillPd=true;else hasSavPd=true;}
+    else daily[i]+=s.amt;});
   const scaleMax=Math.max(2000,Math.ceil(Math.max(...daily)/1000)*1000);
   const todayMid=midnight(new Date());
   const p=[];
@@ -838,9 +869,10 @@ function renderRuler(){
   p.push(`<text x="${m}" y="15" class="rl-cap">SPENT EACH DAY</text>`);
   p.push(`<text x="${W-m}" y="15" text-anchor="end" class="rl-pay">PAYDAY · ${DAY3[end.getDay()]} ${MONTH3[end.getMonth()]} ${end.getDate()}</text>`);
   p.push(`<circle cx="${W-m}" cy="25" r="3.2" class="rl-coin"/>`);
-  if(dBills.some(v=>v>0)&&W>=560){
-    p.push(`<path d="M${m+122} 9.5 l3 3 -3 3 -3 -3 Z" class="rl-billm"/>`);
-    p.push(`<text x="${m+129}" y="15" class="rl-leg">BILL PAID</text>`);
+  if(dFixed.some(v=>v>0)&&W>=560){
+    const names=[];if(hasBillPd)names.push('BILL');if(hasSavPd)names.push('SAVINGS');
+    p.push(`<path d="M${m+122+(names.length-1)*38} 9.5 l3 3 -3 3 -3 -3 Z" class="rl-billm"/>`);
+    p.push(`<text x="${m+129+(names.length-1)*38}" y="15" class="rl-leg">${names.join(' · ')} PAID</text>`);
   }
   p.push(`<line x1="${m}" y1="${base}" x2="${W-m}" y2="${base}" class="rl-base"/>`);
   for(let i=0;i<7;i++){
@@ -855,10 +887,10 @@ function renderRuler(){
       p.push(`<line x1="${cx}" y1="${y}" x2="${cx}" y2="${base}" class="rl-stem ${isToday?'t':''}"/>`);
       p.push(`<text x="${cx}" y="${y-4}" text-anchor="middle" class="rl-amt ${isToday?'t':isPast?'dim':''}">$${Math.round(daily[i]/100)}</text>`);
     }
-    if(dBills[i]>0){
+    if(dFixed[i]>0){
       const dx=x0+7;
       p.push(`<path d="M${dx-3.2} 46 L${dx} 42.8 L${dx+3.2} 46 L${dx} 49.2 Z" class="rl-billm"/>`);
-      if(slot>=56)p.push(`<text x="${x0+13}" y="49" class="rl-billt">$${Math.round(dBills[i]/100)}</text>`);
+      if(slot>=56)p.push(`<text x="${x0+13}" y="49" class="rl-billt">$${Math.round(dFixed[i]/100)}</text>`);
     }
     p.push(`<text x="${cx}" y="${base+16}" text-anchor="middle" class="rl-day ${isToday?'t':isPast?'dim':''}">${DAY3[dow]} ${d.getDate()}</text>`);
     if(isToday)p.push(`<path d="M${cx-4} ${base+22} L${cx+4} ${base+22} L${cx} ${base+27} Z" class="rl-tri"/>`);
@@ -872,37 +904,42 @@ function renderLedger(){
   const ag=aggregates();
   const buffer=S.weeklyTotal-S.cats.reduce((a,c)=>a+c.amt,0);
   const other=otherSpent(ag.byCat);
-  const rowHTML=c=>{
+  const fixedRowHTML=c=>{
     const s=ag.byCat[c.id]||0;
-    if(c.bill){
-      const rem=c.amt-s,paid=s>0&&rem<=0;
-      return `<li class="lrow bill ${rem<0?'over':''} ${paid?'paid':''}" data-cat="${c.id}">
-        <div class="lname">${esc(c.name)}<span class="lalloc"> · due ${fmtN(c.amt)}</span></div>
-        <div class="lspent">${s?fmt(s):'—'}</div>
-        <div class="lleft">${paid?'<span class="paidtag">paid</span>':`<span class="${rem<0?'neg':''}">${fmt(rem)}</span>`}</div>
-        <div class="ltrack"><i style="width:${c.amt>0?Math.min(100,s/c.amt*100).toFixed(1):0}%"></i></div></li>`;
-    }
-    const l=c.amt-s;
+    const rem=c.amt-s,paid=s>0&&rem<=0;
+    const allocTxt=c.bill?` · due ${fmtN(c.amt)}`:` · set aside ${fmtN(c.amt)}`;
+    const paidTxt=c.bill?'paid':'paid off';
+    return `<li class="lrow bill ${rem<0?'over':''} ${paid?'paid':''}" data-cat="${c.id}">
+      <div class="lname">${esc(c.name)}<span class="lalloc">${allocTxt}</span></div>
+      <div class="lspent">${s?fmt(s):'—'}</div>
+      <div class="lleft">${paid?`<span class="paidtag">${paidTxt}</span>`:`<span class="${rem<0?'neg':''}">${fmt(rem)}</span>`}</div>
+      <div class="ltrack"><i style="width:${c.amt>0?Math.min(100,s/c.amt*100).toFixed(1):0}%"></i></div></li>`;
+  };
+  const spendRowHTML=c=>{
+    const s=ag.byCat[c.id]||0,l=c.amt-s;
     return `<li class="lrow ${l<0?'over':''}" data-cat="${c.id}">
       <div class="lname">${esc(c.name)}<span class="lalloc"> · of ${fmtN(c.amt)}</span></div>
       <div class="lspent">${s?fmt(s):'—'}</div>
       <div class="lleft ${l<0?'neg':''}">${fmt(l)}</div>
       <div class="ltrack"><i style="width:${c.amt>0?Math.min(100,s/c.amt*100).toFixed(1):0}%"></i></div></li>`;
   };
-  let html='';
-  const billCats=S.cats.filter(c=>c.bill),spendCats=S.cats.filter(c=>!c.bill);
-  if(billCats.length){
-    const due=billCats.reduce((a,c)=>a+Math.max(0,c.amt-(ag.byCat[c.id]||0)),0);
-    const unpaid=billCats.filter(c=>(ag.byCat[c.id]||0)<c.amt).map(c=>c.name.toLowerCase());
-    html+=`<li class="bgroup">
+  const grp=(cats,title,footDone,footDue)=>{
+    if(!cats.length)return'';
+    const due=cats.reduce((a,c)=>a+Math.max(0,c.amt-(ag.byCat[c.id]||0)),0);
+    const unpaid=cats.filter(c=>(ag.byCat[c.id]||0)<c.amt).map(c=>c.name.toLowerCase());
+    return `<li class="bgroup">
       <svg class="brace" viewBox="0 0 14 120" preserveAspectRatio="none" aria-hidden="true"><path d="${BRACE}" vector-effect="non-scaling-stroke"/></svg>
-      <div class="bg-head"><span class="bg-name">Bills &amp; utilities</span><span class="bg-total">${fmtN(ag.billsPlanned)}<span class="bg-per">/wk</span></span></div>
-      <ul class="bg-rows">${billCats.map(rowHTML).join('')}</ul>
-      <div class="bg-foot${due===0?' ok':''}">${due===0?'all paid — handled.':`${fmtN(due)} still to pay · ${esc(unpaid.slice(0,3).join(', '))}${unpaid.length>3?'…':''}`}</div>
+      <div class="bg-head"><span class="bg-name">${title}</span><span class="bg-total">${fmtN(cats.reduce((a,c)=>a+c.amt,0))}<span class="bg-per">/wk</span></span></div>
+      <ul class="bg-rows">${cats.map(fixedRowHTML).join('')}</ul>
+      <div class="bg-foot${due===0?' ok':''}">${due===0?footDone:`${fmtN(due)} ${footDue} · ${esc(unpaid.slice(0,3).join(', '))}${unpaid.length>3?'…':''}`}</div>
     </li>`;
-  }
+  };
+  let html='';
+  html+=grp(S.cats.filter(c=>c.bill),'Bills &amp; utilities','all paid — handled.','still to pay');
+  html+=grp(S.cats.filter(c=>c.sav),'Savings','paid off — handled.','still to set aside');
+  const spendCats=S.cats.filter(c=>!c.bill&&!c.sav);
   html+=`<li class="seclab"><span>Weekly spending</span><span>${fmtN(spendCats.reduce((a,c)=>a+c.amt,0))} planned</span></li>`;
-  html+=spendCats.map(rowHTML).join('');
+  html+=spendCats.map(spendRowHTML).join('');
   if(buffer>0||other>0){
     const l=buffer-other;
     html+=`<li class="lrow cush ${l<0?'over':''}" data-cat="other">
@@ -913,12 +950,25 @@ function renderLedger(){
   }
   $('#ledgerRows').innerHTML=html;
   const safe=ag.safe;
+  const committed=ag.billsCommitted+ag.savCommitted;
+  const spentParts=[];
+  if(ag.billSpent>0)spentParts.push(`incl. ${fmtN(ag.billSpent)} bills`);
+  if(ag.savSpent>0)spentParts.push(`${fmtN(ag.savSpent)} saved`);
+  const leftSub=committed>0
+    ?(ag.billsCommitted>0&&ag.savCommitted>0?`after ${fmtN(committed)} of bills &amp; savings`
+      :ag.billsCommitted>0?`after ${fmtN(ag.billsCommitted)} of bills`:`after ${fmtN(ag.savCommitted)} of savings`)
+    :'';
   $('#ledgerTotal').innerHTML=`
     <div class="tlab">${view.off===0?'The week so far':'How it ended'}</div>
-    <div class="tspent">${fmt(ag.spent)}${ag.billSpent>0?`<div class="tsub">incl. ${fmtN(ag.billSpent)} bills</div>`:''}</div>
-    <div class="tleft ${safe<0?'neg':''}">${fmt(safe)}${ag.billsCommitted>0?`<div class="tsub">after ${fmtN(ag.billsCommitted)} of bills</div>`:''}</div>`;
-  const nb=S.cats.filter(c=>c.bill).length,ns=S.cats.filter(c=>!c.bill).length;
-  $('#lheadR').textContent=`${nb} bill${nb===1?'':'s'} · ${ns} to spend · resets ${DAY3[S.paydayDow]}`;
+    <div class="tspent">${fmt(ag.spent)}${spentParts.length?`<div class="tsub">${spentParts.join(' · ')}</div>`:''}</div>
+    <div class="tleft ${safe<0?'neg':''}">${fmt(safe)}${leftSub?`<div class="tsub">${leftSub}</div>`:''}</div>`;
+  const nb=S.cats.filter(c=>c.bill).length,nsv=S.cats.filter(c=>c.sav).length,np=spendCats.length;
+  const cnt=[];
+  if(nb)cnt.push(`${nb} bill${nb===1?'':'s'}`);
+  if(nsv)cnt.push(`${nsv} saving${nsv===1?'':'s'}`);
+  if(np)cnt.push(`${np} to spend`);
+  cnt.push(`resets ${DAY3[S.paydayDow]}`);
+  $('#lheadR').textContent=cnt.join(' · ');
 }
 function renderHistory(){
   const rows=[];
@@ -950,7 +1000,7 @@ function renderReceipt(){
     if(items.length>60)itemHtml+=`<div class="rx-more">… ${items.length-60} older lines</div>`;
   }
   let sub='';
-  const billCats=S.cats.filter(c=>c.bill);
+  const billCats=S.cats.filter(c=>c.bill),savCats=S.cats.filter(c=>c.sav);
   if(billCats.length){
     const due=billCats.reduce((a,c)=>a+Math.max(0,c.amt-(byCat[c.id]||0)),0);
     sub+=ag.billSpent>0
@@ -958,7 +1008,14 @@ function renderReceipt(){
       :`<div class="rx-sub"><span>BILLS DUE</span><span>${fmtN(ag.billsPlanned)}</span></div>`;
     if(due>0)sub+=`<div class="rx-sub"><span>BILLS STILL DUE</span><span>${fmt(due)}</span></div>`;
   }
-  for(const c of S.cats){if(c.bill)continue;const t=byCat[c.id]||0;if(t>0)sub+=`<div class="rx-sub"><span>${esc(c.name).toUpperCase()}</span><span>${fmt(t)}</span></div>`;}
+  if(savCats.length){
+    const due=savCats.reduce((a,c)=>a+Math.max(0,c.amt-(byCat[c.id]||0)),0);
+    sub+=ag.savSpent>0
+      ?`<div class="rx-sub"><span>SAVED</span><span>${fmt(ag.savSpent)} / ${fmtN(ag.savPlanned)}</span></div>`
+      :`<div class="rx-sub"><span>SAVINGS GOAL</span><span>${fmtN(ag.savPlanned)}</span></div>`;
+    if(due>0)sub+=`<div class="rx-sub"><span>SAVINGS TO GO</span><span>${fmt(due)}</span></div>`;
+  }
+  for(const c of S.cats){if(c.bill||c.sav)continue;const t=byCat[c.id]||0;if(t>0)sub+=`<div class="rx-sub"><span>${esc(c.name).toUpperCase()}</span><span>${fmt(t)}</span></div>`;}
   const other=otherSpent(byCat);
   if(other>0)sub+=`<div class="rx-sub"><span>EVERYTHING ELSE</span><span>${fmt(other)}</span></div>`;
   const todayLine=today>0?`<div class="rx-sub"><span>TODAY</span><span>${fmt(today)}</span></div>`:'';
@@ -984,11 +1041,11 @@ function renderChips(){
   const ag=aggregates();
   const buffer=S.weeklyTotal-S.cats.reduce((a,c)=>a+c.amt,0);
   const other=otherSpent(ag.byCat);
-  const ordered=[...S.cats].sort((a,b)=>(b.bill?1:0)-(a.bill?1:0));
+  const ordered=[...S.cats].sort((a,b)=>((b.bill||b.sav)?1:0)-((a.bill||a.sav)?1:0));
   let html='';
   for(const c of ordered){
     const s=ag.byCat[c.id]||0;
-    if(c.bill){
+    if(c.bill||c.sav){
       const rem=c.amt-s;
       const mcls=rem<0?'neg':(rem===0?'ok':'');
       const mtxt=rem>0?`due ${fmtN(rem)}`:(rem===0?'paid':`${fmtN(-rem)} over`);
@@ -1028,23 +1085,28 @@ function updatePreview(){
   const p=$('#logPreview');
   const ag=aggregates();
   const c=parseMoney($('#amtIn').value);
-  let name='',left=0,isBill=false;
+  let name='',left=0,grp='p';
   if(logSel==='other'){name='Cushion';left=S.weeklyTotal-S.cats.reduce((a,x)=>a+x.amt,0)-otherSpent(ag.byCat);}
   else{const ct=S.cats.find(x=>x.id===logSel);if(!ct){p.textContent='';return;}
-    name=ct.name;isBill=!!ct.bill;left=ct.amt-(ag.byCat[ct.id]||0);}
+    name=ct.name;grp=ct.bill?'b':ct.sav?'s':'p';left=ct.amt-(ag.byCat[ct.id]||0);}
   const safe=ag.safe;
   if(!c||c<=0){
-    if(isBill)p.innerHTML=`${esc(name)} — <b>${fmtN(left)}</b> still to pay`;
+    if(grp==='b')p.innerHTML=`${esc(name)} — <b>${fmtN(left)}</b> still to pay`;
+    else if(grp==='s')p.innerHTML=`${esc(name)} — <b>${fmtN(left)}</b> still to set aside`;
     else{let s=`${esc(name)} has <b>${fmtN(left)}</b> left`;
       if(view.off===0){const t=todayAg();if(t.tot>0)s+=` · <b>${fmtN(t.tot)}</b> today`;}
       p.innerHTML=s;}
     return;
   }
   const r=left-c,sa=safe-c;
-  if(isBill){
+  if(grp==='b'){
     p.innerHTML=r>0?`leaves <b>${fmtN(r)}</b> to pay on ${esc(name)} · <b>${fmtN(sa)}</b> safe to spend after`
       :r===0?`that pays off ${esc(name)} · <b>${fmtN(sa)}</b> safe to spend after`
       :`<b class="bad">${fmt(-r)}</b> over ${esc(name)}'s plan · <b>${fmtN(sa)}</b> safe to spend after`;
+  }else if(grp==='s'){
+    p.innerHTML=r>0?`leaves <b>${fmtN(r)}</b> to set aside · <b>${fmtN(sa)}</b> safe to spend after`
+      :r===0?`that hits the savings goal · <b>${fmtN(sa)}</b> safe to spend after`
+      :`<b>${fmtN(-r)}</b> past the goal — extra saved · <b>${fmtN(sa)}</b> safe to spend after`;
   }else{
     p.innerHTML=r<0
       ?`that puts ${esc(name)} at <b class="bad">${fmt(r)}</b> · <b>${fmtN(sa)}</b> would remain for the week`
@@ -1102,6 +1164,9 @@ function tableEditor(root,model){
     <div class="sec-head"><span class="sec-name"><span class="sec-brace">{</span>Bills &amp; utilities</span><span class="sec-meta">the fixed stuff</span><span class="sec-amt" data-s="b"></span></div>
     <div class="te-rows" data-g="b"></div>
     <button type="button" class="ce-add" data-add="b">${icon('plus')} Add a bill</button>
+    <div class="sec-head" style="margin-top:16px"><span class="sec-name"><span class="sec-brace">{</span>Savings</span><span class="sec-meta">pay yourself first</span><span class="sec-amt" data-s="s"></span></div>
+    <div class="te-rows" data-g="s"></div>
+    <button type="button" class="ce-add" data-add="s">${icon('plus')} Add to savings</button>
     <div class="sec-head" style="margin-top:16px"><span class="sec-name">Weekly spending</span><span class="sec-meta">the flexible stuff</span><span class="sec-amt" data-s="p"></span></div>
     <div class="te-rows" data-g="p"></div>
     <button type="button" class="ce-add" data-add="p">${icon('plus')} Add a purpose</button>
@@ -1109,34 +1174,37 @@ function tableEditor(root,model){
     <div class="te-total-row"><span>Total</span><span class="te-totv"></span></div>
     <p class="ce-status"></p>`;
   const tIn=root.querySelector('.te-total'),
-        billsEl=root.querySelector('[data-g="b"]'),spendEl=root.querySelector('[data-g="p"]'),
-        bAmt=root.querySelector('[data-s="b"]'),pAmt=root.querySelector('[data-s="p"]'),
+        billsEl=root.querySelector('[data-g="b"]'),savEl=root.querySelector('[data-g="s"]'),spendEl=root.querySelector('[data-g="p"]'),
+        bAmt=root.querySelector('[data-s="b"]'),svAmt=root.querySelector('[data-s="s"]'),pAmt=root.querySelector('[data-s="p"]'),
         bufv=root.querySelector('.te-bufv'),totv=root.querySelector('.te-totv'),st=root.querySelector('.ce-status');
-  const sum=g=>model.cats.filter(c=>g==='b'?c.bill:!c.bill).reduce((a,c)=>a+c.amt,0);
+  const gOf=c=>c.bill?'b':c.sav?'s':'p';
+  const sum=g=>model.cats.filter(c=>gOf(c)===g).reduce((a,c)=>a+c.amt,0);
   const sumAll=()=>model.cats.reduce((a,c)=>a+c.amt,0);
   const rowOf=el=>{const r=el.closest('.te-row');return r?model.cats.find(c=>c.id===r.dataset.id):null;};
+  const nextOf=c=>!c.bill&&!c.sav?'bills':c.bill?'savings':'spending';
   function paint(){
     if(document.activeElement!==tIn)tIn.value=inDollars(model.weekly);
-    const b=sum('b'),p=sum('p'),buf=model.weekly-b-p;
-    bAmt.textContent=fmtN(b);pAmt.textContent=fmtN(p);
+    const b=sum('b'),sv=sum('s'),p=sum('p'),buf=model.weekly-b-sv-p;
+    bAmt.textContent=fmtN(b);svAmt.textContent=fmtN(sv);pAmt.textContent=fmtN(p);
     bufv.textContent=fmt(buf);bufv.classList.toggle('neg',buf<0);
     totv.textContent=fmt(model.weekly);
     st.classList.toggle('bad',buf<0);
     if(buf<0)st.textContent=`That’s ${fmt(-buf)} more than your weekly money — trim something.`;
     else if(sumAll()===0)st.textContent='Give at least one purpose some money.';
-    else if(b>0)st.textContent=`Bills take ${fmtN(b)} — leaving ${fmtN(model.weekly-b)} to spend, plus a ${fmt(buf)} buffer.`;
+    else if(b>0||sv>0)st.textContent=`Bills & savings take ${fmtN(b+sv)} — leaving ${fmtN(model.weekly-b-sv)} to spend, plus a ${fmt(buf)} buffer.`;
     else st.textContent=buf>0?'The buffer soaks up surprises — no need to plan it.':'Every dollar has a job.';
   }
   function rows(){
     const mk=c=>`
       <div class="te-row" data-id="${c.id}">
-        <input class="te-name" placeholder="${c.bill?'bill':'purpose'}" value="${esc(c.name)}" maxlength="24">
+        <input class="te-name" placeholder="${c.bill?'bill':c.sav?'savings':'purpose'}" value="${esc(c.name)}" maxlength="24">
         <span class="te-amtwrap"><span class="cur">$</span><input class="te-amt" inputmode="decimal" value="${inDollars(c.amt)}" aria-label="Amount for ${esc(c.name)}"></span>
-        <button type="button" class="te-flip" aria-label="Move to ${c.bill?'spending':'bills'}" title="Move to ${c.bill?'spending':'bills'}">${icon('swap')}</button>
+        <button type="button" class="te-flip" aria-label="Move to ${nextOf(c)}" title="Move to ${nextOf(c)}">${icon('swap')}</button>
         ${model.cats.length>1?`<button type="button" class="te-del" aria-label="Remove ${esc(c.name)}">${icon('x')}</button>`:''}
       </div>`;
-    billsEl.innerHTML=model.cats.filter(c=>c.bill).map(mk).join('');
-    spendEl.innerHTML=model.cats.filter(c=>!c.bill).map(mk).join('');
+    billsEl.innerHTML=model.cats.filter(c=>gOf(c)==='b').map(mk).join('');
+    savEl.innerHTML=model.cats.filter(c=>gOf(c)==='s').map(mk).join('');
+    spendEl.innerHTML=model.cats.filter(c=>gOf(c)==='p').map(mk).join('');
     paint();
   }
   root.addEventListener('input',e=>{
@@ -1153,14 +1221,19 @@ function tableEditor(root,model){
   root.addEventListener('focusin',e=>{if(e.target.matches('.te-amt,.te-total'))e.target.select();});
   root.addEventListener('click',e=>{
     const flip=e.target.closest('.te-flip');
-    if(flip){const c=rowOf(flip);if(c){c.bill=c.bill?0:1;rows();
+    if(flip){const c=rowOf(flip);if(c){
+      if(!c.bill&&!c.sav)c.bill=1;
+      else if(c.bill){c.bill=0;c.sav=1;}
+      else c.sav=0;
+      rows();
       const n=root.querySelector(`.te-row[data-id="${c.id}"] .te-name`);if(n)n.focus();}return;}
     if(e.target.closest('.te-del')){
       if(model.cats.length<=1)return;
       const c=rowOf(e.target);if(c){model.cats=model.cats.filter(x=>x.id!==c.id);rows();}return;}
     const add=e.target.closest('[data-add]');
-    if(add){model.cats.push({id:uid(),name:'',amt:0,bill:add.dataset.add==='b'?1:0});rows();
-      const el=add.dataset.add==='b'?billsEl:spendEl;
+    if(add){const g=add.dataset.add;
+      model.cats.push({id:uid(),name:'',amt:0,bill:g==='b'?1:0,sav:g==='s'?1:0});rows();
+      const el=g==='b'?billsEl:g==='s'?savEl:spendEl;
       const n=el.querySelector('.te-row:last-child .te-name');if(n)n.focus();}
   });
   tIn.addEventListener('input',()=>{const v=parseMoney(tIn.value);if(v!=null&&v>0){model.weekly=Math.min(v,9999999);paint();}});
@@ -1175,9 +1248,11 @@ const capFor=i=>i==null?'Pick the day your paycheck usually lands.':`Your week r
 const deriveWeekly=(pay,f)=>Math.round(pay*(f==='b'?0.5:f==='m'?12/52:1));
 function defaultCats(weekly){
   const B=[['Car',.14],['Insurance',.09],['Phone',.05]];
-  const P=[['Work snacks',.09],['Gas',.07],['Groceries',.11],['Savings',.15],['Entertainment',.11]];
-  return B.map(([n,p])=>({id:uid(),name:n,amt:Math.round(weekly*p/100)*100,bill:1}))
-    .concat(P.map(([n,p])=>({id:uid(),name:n,amt:Math.round(weekly*p/100)*100,bill:0})));
+  const SV=[['Savings',.15]];
+  const P=[['Work snacks',.09],['Gas',.07],['Groceries',.11],['Entertainment',.11]];
+  return B.map(([n,p])=>({id:uid(),name:n,amt:Math.round(weekly*p/100)*100,bill:1,sav:0}))
+    .concat(SV.map(([n,p])=>({id:uid(),name:n,amt:Math.round(weekly*p/100)*100,bill:0,sav:1})))
+    .concat(P.map(([n,p])=>({id:uid(),name:n,amt:Math.round(weekly*p/100)*100,bill:0,sav:0})));
 }
 function obCap(){
   const el=$('#obCap');if(!el)return;
@@ -1273,7 +1348,7 @@ function obRender(){
     const i=$('#obPay');if(ob.pay)i.value=inDollars(ob.pay);setTimeout(()=>i.focus(),30);
   }else{
     b.innerHTML=`<h2 class="ob-h">Now split it up.</h2>
-      <p class="ob-p">Start with the fixed bills — car, insurance, phone — then the flexible stuff like snacks, gas, groceries, savings. Whatever's left stays loose as your buffer.</p>
+      <p class="ob-p">Start with the fixed bills — car, insurance, phone — then your savings, then the flexible stuff like snacks, gas, groceries. Whatever's left stays loose as your buffer.</p>
       <div id="obEd"></div>
       <p class="ob-cap">Tune the numbers until the plan looks like your actual life.</p>`;
     obEd=tableEditor($('#obEd'),ob);
@@ -1281,8 +1356,8 @@ function obRender(){
 }
 function commitOnboard(){
   S={v:1,name:ob.name,paydayDow:ob.paydayDow,weeklyTotal:ob.weekly,
-     cats:ob.cats.filter(c=>c.amt>0).map(c=>({id:c.id,name:c.name.trim()||'Misc',amt:c.amt,bill:c.bill?1:0})),
-     spends:[],acct:null,created:Date.now(),bm:1};
+     cats:ob.cats.filter(c=>c.amt>0).map(c=>({id:c.id,name:c.name.trim()||'Misc',amt:c.amt,bill:c.bill?1:0,sav:c.sav?1:0})),
+     spends:[],acct:null,created:Date.now(),bm:2};
   save();enterApp();
   toast(`Welcome, ${esc(S.name)} — ${DAY[S.paydayDow]}s start your week.`);
 }
@@ -1500,7 +1575,7 @@ function bindStatic(){
     if(c>1000000){$('#logPreview').innerHTML='<b class="bad">Let’s keep individual spends under $10,000.</b>';return;}
     const catId=logSel||(S.cats[0]&&S.cats[0].id)||'other';
     const ct=S.cats.find(x=>x.id===catId);
-    const isBill=ct?!!ct.bill:false;
+    const grp=ct?(ct.bill?'b':ct.sav?'s':'p'):'p';
     const name=catId==='other'?'Cushion':((ct||{}).name||'Other');
     const before=catLeftOf(catId);
     const spend={id:uid(),ts:parseWhen(),cat:catId,cn:name,amt:c,note:$('#noteIn').value.trim()};
@@ -1510,10 +1585,14 @@ function bindStatic(){
     const safeAfter=aggregates().safe;
     const tday=todayAg().tot;
     let msg;
-    if(isBill){
+    if(grp==='b'){
       if(before>0&&after<=0)msg=`${esc(name)} — paid in full.`;
       else if(after<0)msg=`${esc(name)} ran ${fmt(-after)} over plan — the buffer absorbs it.`;
       else msg=`Logged ${fmt(c)} · ${fmtN(after)} still to pay on ${esc(name)}.`;
+    }else if(grp==='s'){
+      if(before>0&&after<=0)msg=`Savings — paid off.`;
+      else if(after<0)msg=`${fmtN(-after)} past the savings goal — extra set aside.`;
+      else msg=`Logged ${fmt(c)} · ${fmtN(after)} still to set aside.`;
     }else{
       if(before>=0&&after<0)msg=`${esc(name)} just went ${fmt(-after)} over — the cushion absorbs it.`;
       else if(safeAfter<0)msg=`That takes the week ${fmt(-safeAfter)} over budget.`;
@@ -1552,7 +1631,7 @@ function bindStatic(){
     S.name=draft.name.trim()||'friend';
     S.paydayDow=draft.paydayDow;
     S.weeklyTotal=draft.weekly;
-    S.cats=draft.cats.filter(c=>c.amt>0).map(c=>({id:c.id,name:c.name.trim()||'Misc',amt:c.amt,bill:c.bill?1:0}));
+    S.cats=draft.cats.filter(c=>c.amt>0).map(c=>({id:c.id,name:c.name.trim()||'Misc',amt:c.amt,bill:c.bill?1:0,sav:c.sav?1:0}));
     save();view.off=0;closeSettings();renderMain();
     if(payChanged)toast(`Weeks now run ${DAY[S.paydayDow]} → ${DAY[(S.paydayDow+6)%7]}.`);
   };
