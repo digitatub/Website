@@ -55,7 +55,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}
   <div class="streak" id="streak" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2.5 1.2-4 2.5-5.2.2 1.7 1 2.7 2 3.2-.5-3 .5-6 .5-9z" fill="#f0a087"/><path d="M12 12c.6 1.8 2.5 2.6 2.5 4.8a2.5 2.5 0 0 1-5 0c0-1.5.9-2.3 1.6-2.9.2.9.6 1.4 1.2 1.6-.3-1.3-.4-2.4-.3-3.5z" fill="#f3e597"/></svg><b id="stN">0</b><span id="stL">day streak</span></div>
   <svg class="spark" viewBox="0 0 120 74" aria-hidden="true"><defs><path id="st" d="M0-10C1-3 3-1 10 0 3 1 1 3 0 10-1 3-3 1-10 0-3-1-1-3 0-10Z"/></defs><g fill="#a9cbef"><use href="#st" transform="translate(86 34) scale(2.4)"/><use href="#st" transform="translate(36 20) scale(1.1)"/><use href="#st" transform="translate(52 60) scale(.7)"/><use href="#st" transform="translate(112 8) scale(.6)"/><use href="#st" transform="translate(112 64) scale(.5)"/></g></svg>
 </header>
-<div class="bar"><nav class="tabs" aria-label="Planner sections"><a href="#school" id="tSchool">School</a><a href="#personal" id="tPersonal">Personal</a><a href="#history" id="tHistory">History</a></nav><button class="mvt" id="mvBtn" data-act="arrange" aria-pressed="false">Move things</button></div>
+<div class="bar"><nav class="tabs" aria-label="Planner sections"><a href="#school" id="tSchool">School</a><a href="#personal" id="tPersonal">Personal</a><a href="#history" id="tHistory">History</a></nav><button class="mvt" id="mvBtn" data-act="arrange" aria-pressed="false">Move things</button><button class="mvt" data-act="backup">Backup code</button></div>
 <p class="status" id="status" role="status"></p>
 
 <style>
@@ -252,6 +252,9 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}
 .pk.sw span{width:42px;height:42px;padding:0;border-radius:50%}
 .pk input:checked+span{border-color:var(--ink);box-shadow:0 2px 0 var(--ink)}
 .pk input:focus-visible+span{outline:3px solid var(--rose);outline-offset:2px}
+.sbox textarea{display:block;width:100%;min-height:110px;margin-top:6px;padding:10px 12px;font:16px/1.35 ui-monospace,Menlo,monospace;border:2px solid var(--line);border-radius:14px;background:var(--bg);word-break:break-all;resize:vertical}
+.bk{border-top:2px dashed var(--line);margin-top:18px;padding-top:4px}
+.msg{font-weight:800;font-size:14px;margin:8px 0 0;min-height:20px}
 .hint{font-size:13px;color:var(--soft);font-weight:600;margin:4px 0 0}
 .sa{display:flex;justify-content:flex-end;gap:10px;margin-top:20px;flex-wrap:wrap}
 .sa .del{margin-right:auto;color:#c2453f;border-color:var(--line)}
@@ -301,7 +304,7 @@ const write=(id,fn)=>{chains[id]=(chains[id]||Promise.resolve()).then(fn).catch(
 function put(o){if(mode==='loading')return;items.set(o.id,o);render();saveLocal()}
 function del(id){if(mode==='loading')return;items.delete(id);render();saveLocal()}
 
-const FILTERS=[['all','All'],...Object.entries(TYPES).map(([k,v])=>[k,v[0]+'s'])];
+const FILTERS=[['all','All'],...Object.entries(TYPES).map(([k,v])=>[k,v[0]])];
 function render(){
   if(mode==='loading')return;
   const v=['#personal','#history'].includes(location.hash)?location.hash.slice(1):'school';
@@ -466,8 +469,50 @@ function openRem(r){
 function bumpHabit(id,d){const T=today(),day=JSON.parse(JSON.stringify(dayDoc(T)));day.counts=day.counts||{};const h=items.get(id);if(!h)return;const g=h.target||1;let n=(day.counts[id]||0);n=g===1&&d>0?(n>=1?0:1):Math.max(0,n+d);day.counts[id]=n;put(day)}
 let gTimer=null;
 
+const KINDS=['class','task','habit','reminder','day','settings'];
+const b64=u=>{let x='';for(let i=0;i<u.length;i+=8192)x+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(x)};
+const unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function toCode(){const bytes=new TextEncoder().encode(JSON.stringify([...items.values()]));
+  if(window.CompressionStream){try{const buf=await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();return 'PLAN1-'+b64(new Uint8Array(buf))}catch(e){}}
+  return 'PLAN0-'+b64(bytes)}
+async function fromCode(code){const m=String(code).replace(/\s+/g,'').match(/^PLAN([01])-([A-Za-z0-9+/=]+)$/);if(!m)throw new Error('format');let bytes=unb64(m[2]);
+  if(m[1]==='1'){if(!window.DecompressionStream)throw new Error('browser');bytes=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())}
+  const a=JSON.parse(new TextDecoder().decode(bytes));if(!Array.isArray(a))throw new Error('format');
+  return a.filter(o=>o&&typeof o==='object'&&typeof o.id==='string'&&o.id.length<100&&KINDS.includes(o.kind))}
+let pending=null;
+async function openBackup(){
+  lastFocus=document.activeElement;sheetSave=null;sheetDel=null;pending=null;
+  $('#sForm').innerHTML=`<div class="shd"><h3 id="sTitle">Backup code</h3><button type="button" class="x" data-close aria-label="Close">×</button></div>
+  <p class="hint" style="font-size:15px">Move your planner between the Claude app and your website: copy the code here, then paste it into the other planner under <b>Backup code → Restore</b>.</p>
+  <label for="bkOut">Your code</label><textarea id="bkOut" readonly rows="4">Making your code…</textarea>
+  <div class="sa" style="justify-content:flex-start;margin-top:10px"><button type="button" class="btn dark" data-act="bkCopy" id="bkCopy">Copy code</button></div>
+  <div class="bk"><label for="bkIn">Restore from a code</label><textarea id="bkIn" rows="4" placeholder="Paste a code that starts with PLAN"></textarea>
+  <p class="msg" id="bkMsg" role="status"></p>
+  <div class="sa" style="justify-content:flex-start;margin-top:6px"><button type="button" class="btn" data-act="bkRestore" id="bkRestore">Restore</button></div>
+  <p class="hint">Restoring replaces everything in this planner with what's in the code.</p></div>`;
+  $('#sheet').hidden=false;
+  try{$('#bkOut').value=await toCode()}catch(e){$('#bkOut').value='Sorry, the code couldn’t be made in this browser.'}
+}
+async function doRestore(b){
+  const msg=$('#bkMsg');
+  if(!pending){try{pending=await fromCode($('#bkIn').value)}catch(e){msg.textContent=e.message==='browser'?'This browser can’t open that code. Try updating it, or use another browser.':'That code doesn’t look right. Copy the whole thing and try again.';return}
+    if(!pending.length){msg.textContent='That code is empty.';pending=null;return}
+    const n=(k,a,b)=>{const c=pending.filter(o=>o.kind===k).length;return c+' '+(c===1?a:b)};
+    msg.textContent=`Found ${n('class','class','classes')}, ${n('task','task','tasks')}, ${n('habit','habit','habits')} and ${n('reminder','reminder','reminders')}. Tap again to replace this planner with them.`;b.textContent='Yes, replace everything';b.classList.add('dark');return}
+  const list=pending;pending=null;const keep=new Set(list.map(o=>o.id));
+  for(const id of [...items.keys()])if(!keep.has(id))del(id);
+  for(const o of list)put(o);
+  closeSheet();setStatus('Restored from your backup code.');
+}
+$('#sForm').addEventListener('input',e=>{if(e.target.id==='bkIn'&&pending){pending=null;$('#bkMsg').textContent='';const b=$('#bkRestore');b.textContent='Restore';b.classList.remove('dark')}});
+
 document.addEventListener('click',e=>{
   if(e.target.id==='sheet'){closeSheet();return}
+  const bb=e.target.closest('button'),ba=bb&&bb.dataset.act;
+  if(ba==='backup'){openBackup();return}
+  if(ba==='bkCopy'){const t=$('#bkOut');const done=()=>{bb.textContent='Copied!';setTimeout(()=>{bb.textContent='Copy code'},2000)};
+    try{navigator.clipboard.writeText(t.value).then(done,()=>{t.focus();t.select();bb.textContent='Press and hold the code to copy'})}catch(err){t.focus();t.select();bb.textContent='Press and hold the code to copy'}return}
+  if(ba==='bkRestore'){doRestore(bb);return}
   const b=e.target.closest('button');if(!b)return;const ds=b.dataset;
   if(ds.done){const t=items.get(ds.done);if(t)put({...t,done:!t.done,doneAt:t.done?0:Date.now()})}
   else if(ds.edit){const t=items.get(ds.edit);t&&typ(t.type)==='final'?openFinal(t):openTask(t)}
@@ -509,7 +554,11 @@ document.addEventListener('input',e=>{const i=e.target.dataset&&e.target.dataset
 addEventListener('hashchange',()=>{editing=false;arranging=false;render()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();markVisit()}});
 
-mode='local';loadLocal();render();markVisit();
+const STARTER=[{"color":"lav","id":"cls-chem","kind":"class","name":"Chem 112","order":3},{"color":"coral","id":"cls-fys","kind":"class","name":"First-Year Seminar","order":2},{"color":"sage","id":"cls-writing","kind":"class","name":"Writing 107","order":5},{"counts":{},"date":"2026-12-10","grateful":["","",""],"id":"day-2026-12-10","kind":"day","mood":"","visited":true},{"counts":{},"date":"2026-12-11","grateful":["","",""],"id":"day-2026-12-11","kind":"day","mood":"","visited":true},{"color":"pink","id":"hab-bed","kind":"habit","name":"Make my bed","order":2,"target":1},{"color":"peach","id":"hab-phone","kind":"habit","name":"To-Do","order":5,"target":1},{"color":"lav","id":"hab-skin","kind":"habit","name":"Skincare","order":3,"target":1},{"color":"sage","id":"hab-walk","kind":"habit","name":"Go for a walk","order":4,"target":1},{"color":"sky","id":"hab-water","kind":"habit","name":"Drink water","order":1,"target":8},{"color":"pink","id":"mxigb01nhab3e","kind":"class","name":"History 120","order":4},{"color":"sky","gradeAt":1796962043960,"id":"mxigb7mkonuvy","kind":"class","letter":"A","name":"Chem 112 Lab","order":1,"pct":93.9},{"classId":"mxigb7mkonuvy","created":1796961813740,"done":false,"due":"2026-12-19","id":"mxigo1d8wgwvo","kind":"task","room":"LSC 126","time":"10:15","title":"Final exam","type":"final"},{"classId":"cls-fys","created":1796961951679,"done":false,"due":"2026-12-14","id":"mxigqzsvh0eii","kind":"task","title":"9/11 Event Reflection Essay","type":"essay"},{"created":1796962011675,"date":"2026-12-19","done":false,"doneOn":"","id":"mxigsa3f9djp5","kind":"reminder","repeat":"once","text":"Rental Books Due","time":""},{"classId":"mxigb01nhab3e","created":1796962086098,"done":false,"due":"2026-12-11","id":"mxigtviqig7u8","kind":"task","title":"Week 4 Quiz","type":"quiz"},{"classId":"mxigb01nhab3e","created":1796962124301,"done":false,"due":"2026-12-13","id":"mxiguozxgl9fm","kind":"task","title":"John Locke Essay","type":"essay"},{"classId":"cls-writing","created":1796962190134,"done":true,"doneAt":1796962192631,"due":"2026-12-10","id":"mxigw3sma8a1y","kind":"task","title":"Ideal Road Trip Project","type":"assignment"}];
+mode='local';loadLocal();
+let seeded=false;try{seeded=localStorage.getItem(LS+'-seeded')==='1'}catch(e){}
+if(!seeded&&!all('class').length&&!all('task').length){for(const o of STARTER)if(o&&o.id&&!items.has(o.id))items.set(o.id,o);saveLocal();try{localStorage.setItem(LS+'-seeded','1')}catch(e){}}
+render();markVisit();
 }
 </script>
 </body>
